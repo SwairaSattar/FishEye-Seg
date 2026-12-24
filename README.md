@@ -117,10 +117,6 @@ python src/freshness_screening.py \
   --output_dir ./freshness_results
 ```
 
-## Limitations
-
-All images in DaFiF were acquired under standardized laboratory lighting and pre-cropped eye framing. Segmentation metrics are reported in aggregate across Mackerel, Tilapia, and Tuna; formal species-stratified, illumination-stratified, and unconstrained retail/wet-market evaluations remain for future external validation.
-
 ## License
 
 This project is released under the [MIT License](LICENSE).
