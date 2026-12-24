@@ -1,143 +1,121 @@
-# 🐟 FishEye-Seg | Deep Learning-Based Fish Freshness Assessment
+# FishEye-Seg
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-1.10+-ee4c2c?logo=pytorch)](https://pytorch.org/)
-[![Segmentation](https://img.shields.io/badge/task-semantic%20segmentation-orange)](https://github.com/topics/semantic-segmentation)
+**Comparative Evaluation of Deep Learning Architectures for Fish Eye Segmentation with Proof-of-Concept Freshness Screening**
 
----
+`License: MIT` | `Python 3.8+` | `PyTorch 1.10+` | `Task: Semantic Segmentation`
 
-## 📋 Overview
+## Overview
 
-**FishEye-Seg** is a robust deep learning framework for **automated fish freshness assessment** using **semantic segmentation** of fish eye regions. Unlike traditional classification approaches, our system provides **pixel-level precision** in localizing eye regions, enabling detailed morphological analysis of freshness indicators such as corneal opacity, lens clarity, and tissue discoloration.
+**FishEye-Seg** provides the code and annotation-processing pipeline accompanying our study benchmarking five encoder–decoder semantic segmentation architectures (**U-Net**, **DeepLabV3**, **PSPNet**, **FPN**, and **LinkNet**) paired with **ResNet-34** and **ResNet-101** backbones (10 configurations total) for fish eye (corneal region) segmentation on 2,537 newly annotated images from the multi-species **DaFiF** dataset (Mackerel, Tilapia, and Tuna).
 
-Through comprehensive evaluation of **five encoder-decoder architectures** (U-Net, DeepLabV3, PSPNet, FPN, LinkNet), we identified **Feature Pyramid Network (FPN) with ResNet-101** as the optimal model, achieving **state-of-the-art segmentation performance** with rigorous statistical validation.
+Key components included in this repository:
+- **LabelMe-to-Mask Conversion (`scripts/json_to_masks.py`):** Converts LabelMe v5.5.0 corneal polygon annotations into 8-bit binary PNG masks (0 = background, 255 = foreground).
+- **10-Model Segmentation & Ablation Pipeline (`src/train.py`):** Unified training and evaluation for all 5 architectures × 2 backbones, plus controlled loss-function (BCE, Dice, BCE + Dice) and threshold ($\tau = 0.50$ vs. $\tau = 0.80$) ablation and qualitative Grad-CAM visualization.
+- **Statistical Validation (`src/evaluate_stats.py`):** Per-image Dice and IoU evaluation on the stratified test split ($n = 254$), 95% bootstrap confidence intervals, Shapiro–Wilk normality tests, Friedman omnibus test, and full 45-pair Benjamini–Hochberg FDR-adjusted Wilcoxon signed-rank comparisons.
+- **Proof-of-Concept Freshness Screening (`src/freshness_screening.py`):** Photometric feature extraction (Gray Mean, Local Contrast, CIE $L^*$ Mean, $L^*$ Std, $L^*$ Range), Kruskal–Wallis effect-size ($\eta^2$) analysis, and binary Random Forest freshness screening (Fresh vs. Non-Fresh).
 
----
-<img width="9756" height="4813" alt="Framework Overview" src="https://github.com/user-attachments/assets/58633941-44dc-4d5a-88fd-12bd02300527" />
+## Summary of Main Results
 
-## ✨ Key Features
+### 10-Model Segmentation Benchmark (Test Set, $n = 254$, $\tau = 0.80$)
+| Metric | Best Configuration | Value |
+| :--- | :--- | :--- |
+| **Best Model** | **U-Net (ResNet-34)** | BCE loss, converged at Epoch 46 |
+| **Mean Dice** | U-Net (ResNet-34) | **0.8475 ± 0.0921** (95% CI: `[0.8361, 0.8580]`) |
+| **Mean IoU** | U-Net (ResNet-34) | **0.7449 ± 0.1202** (95% CI: `[0.7303, 0.7596]`) |
+| **Statistical Significance** | 45-pair Wilcoxon + BH-FDR | Outperformed all 9 competing models ($p_{\text{FDR}} < 0.05$) |
 
-| Feature | Description |
-|---------|-------------|
-| **🎯 Pixel-Level Precision** | Semantic segmentation provides exact eye boundary delineation (Dice: **0.8322**) |
-| **📊 Statistical Rigor** | Validated with Wilcoxon signed-rank tests (p < 0.05) and 95% bootstrap confidence intervals |
-| **🔍 Model Interpretability** | Grad-CAM visualizations confirm biologically meaningful attention patterns |
-| **🌍 Multi-Species Support** | Validated across **3 commercial species** (Mackerel, Tilapia, Tuna) |
-| **💡 Robust Performance** | Lowest variance among all models (Dice Std: **0.0762**) |
-| **⚡ Efficient Architecture** | 224×224 input resolution suitable for real-time deployment |
+### Controlled Loss & Threshold Ablation (U-Net ResNet-34, $n = 254$)
+- At $\tau = 0.50$, BCE and pure Dice achieve nearly identical overlap ($\Delta\text{Dice} = -0.0021$), while BCE yields better probability calibration (Brier score `0.0233` vs. `0.0248`).
+- At $\tau = 0.80$, BCE achieves the highest **Precision (98.4%)** and cuts the **False Positive Rate by more than half** vs. pure Dice (`0.97%` vs. `2.05%`), reducing background contamination during downstream photometric extraction.
 
----
+### Proof-of-Concept Freshness Screening (Test Set, $n = 254$)
+- Binary Random Forest classifier (75 Fresh vs. 179 Non-Fresh) using the 5 photometric features achieved **83.8% balanced accuracy** (Fresh recall: **87.7%**, Non-Fresh recall: **79.9%**).
+- Grad-CAM visualizations are used as qualitative, illustrative checks of corneal focus rather than quantitative faithfulness proof.
 
-## 🏆 Performance Highlights
+## Repository Structure
 
-| Metric | Value |
-|--------|-------|
-| **🏆 Best Model** | FPN (ResNet-101) |
-| **📊 Dice Score** | 0.8322 ± 0.0762 |
-| **🎯 IoU Score** | 0.7188 ± 0.0956 |
-| **📈 95% CI (Dice)** | [0.8231, 0.8413] |
-| **✅ Statistical Sig** | p < 0.05 |
-| **📁 Dataset Size** | 2,537 images |
-| **🐟 Species** | Mackerel, Tilapia, Tuna |
-
----
-
-### Pipeline Components
-```bash
-Input Image (224×224) → FPN + ResNet-101 (Encoder) → Binary Mask (0.8 threshold) → Grad-CAM Heatmap (Interpretability)
+```text
+FishEye-Seg/
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── scripts/
+│   └── json_to_masks.py          # LabelMe v5.5.0 JSON -> 8-bit binary PNG masks
+└── src/
+    ├── train.py                  # Train/evaluate any of the 10 models + loss/threshold ablation + Grad-CAM
+    ├── evaluate_stats.py         # 10-model Friedman + 45-pair BH-FDR Wilcoxon + bootstrap CIs
+    └── freshness_screening.py    # Photometric feature extraction + Kruskal-Wallis + Random Forest screening
 ```
 
-### **Training Configuration**
+## Dataset & Annotations
 
-| Parameter | Value |
-|-----------|-------|
-| **Loss Function** | Binary Cross-Entropy (BCE) |
-| **Optimizer** | Adam (lr = 1×10⁻⁴) |
-| **Epochs** | 120 |
-| **Batch Size** | 4 |
-| **Input Resolution** | 224 × 224 pixels |
-| **Data Augmentation** | Flip, Rotation (±15°), Color Jitter |
-| **GPU** | NVIDIA RTX 4060 (8GB) |
+1. **Source Images:** Download the public **DaFiF** fish freshness dataset (2,537 images across Mackerel [859], Tilapia [840], and Tuna [838] stored at 0–2 °C over 11 days; organoleptic labels per SNI 2729-2013):
+   > Prasetyo E, Suciati N, Sutramiani NP, Adiananda A and Dewi APWK, DaFiF: a complete dataset for fish's freshness problems. *Data Brief* **57**:111016 (2024). DOI: `10.1016/j.dib.2024.111016`.
+2. **Binary Corneal Masks:** Place the cropped eye images and corresponding 8-bit binary PNG masks in:
+   ```text
+   data/
+   ├── imgs/     # 2,537 cropped fish eye RGB images
+   └── masks/    # 2,537 corresponding 8-bit binary PNG masks (0 / 255)
+   ```
+   *(Splitting is performed at the image level using 80% train [2,029], 10% validation [254], and 10% test [254] stratified by species and freshness class, because DaFiF does not provide persistent individual specimen IDs.)*
 
+## Quick Start
 
----
-
-## 🚀 Quick Start
-
-### **Installation**
-
+### Installation
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/FishEye-Seg.git
+git clone https://github.com/SwairaSattar/FishEye-Seg.git
 cd FishEye-Seg
-
-# Create virtual environment
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+# Linux / macOS:
+source venv/bin/activate
+# Windows:
+venv\Scripts\activate
 
-# Install dependencies
 pip install -r requirements.txt
 ```
-### **Prerequisite Requirements**
+
+### 1. Convert LabelMe JSON Annotations to Binary PNG Masks
 ```bash
-Python 3.8+
-PyTorch 1.10+
-CUDA 11.0+ (for GPU acceleration)
-8GB GPU memory (minimum)
+python scripts/json_to_masks.py --json_dir ./annotations_json --output_dir ./data/masks
 ```
 
-### **📁 Dataset Structure**
-```bash
-data/
-├── train/
-│   ├── images/          
-│   └── masks/           
-├── val/
-│   ├── images/         
-│   └── masks/
-```
-
-### **Requuirements**
-```bash
-torch>=1.10.0
-torchvision>=0.11.0
-segmentation-models-pytorch>=0.3.0
-opencv-python>=4.5.0
-matplotlib>=3.5.0
-pandas>=1.3.0
-numpy>=1.21.0
-scikit-learn>=1.0.0
-scipy>=1.7.0
-```
-
-## Usage
-### **Training**
+### 2. Train a Segmentation Model (e.g., U-Net with ResNet-34, BCE Loss)
 ```bash
 python src/train.py \
-    --model fpn \
-    --backbone resnet101 \
-    --epochs 120 \
-    --batch_size 4 \
-    --lr 1e-4 \
-    --data_path ./data/
+  --arch Unet \
+  --encoder resnet34 \
+  --loss bce \
+  --epochs 120 \
+  --batch_size 4 \
+  --lr 1e-4 \
+  --threshold 0.80 \
+  --imgs_dir ./data/imgs \
+  --masks_dir ./data/masks \
+  --output_dir ./checkpoints/unet_resnet34_bce
 ```
-### **Evaluation**
-```bash
-python src/evaluate.py \
-    --weights models/fpn_resnet101_best.pth \
-    --data_path ./data/test/
-```
-### **Inference (with Grad-CAM)**
-```bash
-python src/inference.py \
-    --image path/to/fish_eye.jpg \
-    --weights models/fpn_resnet101_best.pth \
-    --gradcam \
-    --output ./results/
-```
----
-<div align="center">
 
-Made with ❤️ for Food Safety & Reduced Waste @ Beijing University of Chemical Technology
-</div>
+### 3. Run 10-Model Statistical Evaluation (Friedman + 45-Pair BH-FDR Wilcoxon)
+```bash
+python src/evaluate_stats.py \
+  --imgs_dir ./data/imgs \
+  --masks_dir ./data/masks \
+  --checkpoints_dir ./checkpoints \
+  --threshold 0.80 \
+  --output_dir ./statistical_results
+```
+
+### 4. Run Photometric Feature Extraction & Proof-of-Concept Freshness Screening
+```bash
+python src/freshness_screening.py \
+  --imgs_dir ./data/imgs \
+  --masks_dir ./data/masks \
+  --output_dir ./freshness_results
+```
+
+## Limitations
+
+All images in DaFiF were acquired under standardized laboratory lighting and pre-cropped eye framing. Segmentation metrics are reported in aggregate across Mackerel, Tilapia, and Tuna; formal species-stratified, illumination-stratified, and unconstrained retail/wet-market evaluations remain for future external validation.
+
+## License
+
+This project is released under the [MIT License](LICENSE).
