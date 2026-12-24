@@ -8,7 +8,7 @@
 
 **FishEye-Seg** provides the code and annotation-processing pipeline accompanying our study benchmarking five encoder–decoder semantic segmentation architectures (**U-Net**, **DeepLabV3**, **PSPNet**, **FPN**, and **LinkNet**) paired with **ResNet-34** and **ResNet-101** backbones (10 configurations total) for fish eye (corneal region) segmentation on 2,537 newly annotated images from the multi-species **DaFiF** dataset (Mackerel, Tilapia, and Tuna).
 
-![Figure 1: Overall framework of the proposed fish eye segmentation-based freshness analysis system](figure1.png)
+![Figure 1: Overall framework of the proposed fish eye segmentation-based freshness analysis system](framework.png)
 
 *Figure 1. Overall framework of the proposed fish eye segmentation-based freshness analysis system, spanning data preparation, supervised semantic segmentation benchmarking, statistical validation, and downstream photometric freshness screening.*
 
@@ -43,7 +43,7 @@ FishEye-Seg/
 ├── README.md
 ├── LICENSE
 ├── requirements.txt
-├── figure1.png                   # Overall framework diagram (Figure 1)
+├── framework.png                   # Overall framework diagram (Figure 1)
 ├── scripts/
 │   └── json_to_masks.py          # LabelMe v5.5.0 JSON -> 8-bit binary PNG masks
 └── src/
