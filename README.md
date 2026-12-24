@@ -124,3 +124,9 @@ All images in DaFiF were acquired under standardized laboratory lighting and pre
 ## License
 
 This project is released under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <em>Developed with ❤️ for Food Safety at <strong>Beijing University of Chemical Technology</strong></em>
+</p>
